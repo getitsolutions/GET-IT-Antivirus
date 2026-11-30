@@ -1,0 +1,7 @@
+<resources>
+    <color name="brand">#1B7F4B</color>
+    <color name="brand_dark">#0F5132</color>
+    <color name="launcher_bg">#0F5132</color>
+    <color name="white">#FFFFFF</color>
+    <color name="danger_bg">#B71C1C</color>
+</resources>

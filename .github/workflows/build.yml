@@ -1,0 +1,59 @@
+name: Build Mobisafe APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the project
+        run: |
+          if [ -f Mobisafe.zip ]; then
+            unzip -q -o Mobisafe.zip -d unpacked
+            echo "PROJ=unpacked/Mobisafe" >> "$GITHUB_ENV"
+          elif [ -f gradlew ]; then
+            echo "PROJ=." >> "$GITHUB_ENV"
+          else
+            echo "Upload Mobisafe.zip to this repository to start the build."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: env.SKIP != '1'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        if: env.SKIP != '1'
+
+      - name: Build APK
+        if: env.SKIP != '1'
+        run: |
+          cd "$PROJ"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Mobisafe.apk"
+
+      - uses: actions/upload-artifact@v4
+        if: env.SKIP != '1'
+        with:
+          name: Mobisafe-apk
+          path: Mobisafe.apk
+
+      - name: Publish APK (download it on your phone from Releases)
+        if: env.SKIP != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" Mobisafe.apk \
+            --repo "${{ github.repository }}" \
+            --title "Mobisafe build ${{ github.run_number }}" \
+            --notes "Tap Mobisafe.apk below to download it, then open it to install."
