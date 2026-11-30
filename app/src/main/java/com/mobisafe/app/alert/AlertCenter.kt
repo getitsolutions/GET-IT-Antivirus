@@ -68,6 +68,11 @@ object AlertCenter {
             .build()
         post(app, id, n)
         Alarm.start(app)
+        com.mobisafe.app.cloud.Stats.add(app, when (kind) {
+            KIND_MESSAGE -> com.mobisafe.app.cloud.Stats.MESSAGE_ALARM
+            KIND_APP -> com.mobisafe.app.cloud.Stats.APP_ALARM
+            else -> com.mobisafe.app.cloud.Stats.FILE_BLOCKED
+        })
     }
 
     @SuppressLint("MissingPermission")

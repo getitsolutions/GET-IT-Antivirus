@@ -11,6 +11,10 @@ import android.app.NotificationManager
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.mobisafe.app.BuildConfig
+import com.mobisafe.app.cloud.CloudClient
+import com.mobisafe.app.cloud.CloudSync
+import com.mobisafe.app.cloud.UpdateManager
 import com.mobisafe.app.alert.AlertCenter
 import com.mobisafe.app.alert.MessageAnalyzer
 import android.widget.Toast
@@ -61,6 +65,10 @@ class MainActivity : AppCompatActivity() {
         b.btnQuarantine.setOnClickListener { startActivity(Intent(this, QuarantineActivity::class.java)) }
         b.btnImportSigs.setOnClickListener { pickSignatures.launch(arrayOf("*/*")) }
         b.btnTestAlarm.setOnClickListener { testAlarm() }
+        b.editCloudUrl.setText(Prefs.cloudUrl(this).ifBlank { BuildConfig.CLOUD_URL })
+        b.btnCloudSync.setOnClickListener { saveCloudUrl(); syncCloud(manual = true) }
+        b.btnCheckUpdate.setOnClickListener { checkForUpdate(manual = true) }
+        b.btnUpdate.setOnClickListener { installUpdate() }
         b.btnBattery.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
@@ -75,6 +83,53 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 }
+            }
+        }
+    }
+
+    private fun saveCloudUrl() {
+        val typed = b.editCloudUrl.text?.toString()?.trim().orEmpty()
+        Prefs.setCloudUrl(this, if (typed == BuildConfig.CLOUD_URL) "" else typed)
+    }
+
+    private fun syncCloud(manual: Boolean) {
+        if (!CloudClient.enabled(this)) {
+            if (manual) Toast.makeText(this, "Turn on Mobisafe Cloud and enter its https:// address first", Toast.LENGTH_LONG).show()
+            return
+        }
+        b.txtCloudStatus.text = "Updating from Mobisafe Cloud…"
+        lifecycleScope.launch {
+            val msg = withContext(Dispatchers.IO) { CloudSync.syncAll(applicationContext) }
+            b.txtCloudStatus.text = msg
+            refresh()
+        }
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        lifecycleScope.launch {
+            val u = withContext(Dispatchers.IO) { UpdateManager.check(applicationContext) }
+            if (manual && u == null) {
+                Toast.makeText(this@MainActivity, "You have the latest Mobisafe (version ${BuildConfig.VERSION_CODE})", Toast.LENGTH_LONG).show()
+            }
+            refresh()
+        }
+    }
+
+    private fun installUpdate() {
+        val u = UpdateManager.available(this) ?: return
+        b.btnUpdate.isEnabled = false
+        b.progressUpdate.isVisible = true
+        b.progressUpdate.isIndeterminate = false
+        lifecycleScope.launch {
+            val apk = withContext(Dispatchers.IO) {
+                UpdateManager.download(applicationContext, u) { pct -> runOnUiThread { b.progressUpdate.setProgressCompat(pct, true) } }
+            }
+            b.btnUpdate.isEnabled = true
+            b.progressUpdate.isVisible = false
+            if (apk == null) {
+                Toast.makeText(this@MainActivity, "Download failed or the file wasn't a genuine Mobisafe update", Toast.LENGTH_LONG).show()
+            } else if (!UpdateManager.install(this@MainActivity, apk)) {
+                Toast.makeText(this@MainActivity, "Allow Mobisafe to install updates, then tap Update now again", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -124,6 +179,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        if (CloudSync.isDue(this)) syncCloud(manual = false)
+        if (UpdateManager.isDue(this)) checkForUpdate(manual = false)
     }
 
     private fun startScan(mode: String) {
@@ -199,6 +256,18 @@ class MainActivity : AppCompatActivity() {
         b.txtLive.text = if (!realtime) "Off" else
             "LIVE: new files and new apps are checked instantly; everything is re-checked every 15 minutes.\n" +
                 (Prefs.lastAppCheck(this) ?: "First check starts in a few seconds…")
+
+        b.switchCloud.setOnCheckedChangeListener(null)
+        b.switchCloud.isChecked = Prefs.cloudEnabled(this)
+        b.switchCloud.setOnCheckedChangeListener { _, on -> Prefs.setCloudEnabled(this, on); if (on) { saveCloudUrl(); syncCloud(manual = true) } else refresh() }
+        b.txtCloudStatus.text = when {
+            !Prefs.cloudEnabled(this) -> "Off — only the built-in rules are used."
+            CloudClient.baseUrl(this) == null -> "Enter your Mobisafe Cloud address to get updates every 3 hours."
+            else -> (Prefs.cloudStatus(this) ?: "Not updated yet.") + "\nUpdates every 3 hours. Mobisafe version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})."
+        }
+        val update = UpdateManager.available(this)
+        b.cardUpdate.isVisible = update != null
+        if (update != null) b.txtUpdate.text = "Update available: Mobisafe ${update.versionName}"
 
         b.txtLastScan.text = Prefs.lastScan(this) ?: "No scan yet — start with the WhatsApp scan."
 

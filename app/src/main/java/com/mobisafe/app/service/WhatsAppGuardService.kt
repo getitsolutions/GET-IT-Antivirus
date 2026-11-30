@@ -6,6 +6,9 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.mobisafe.app.alert.AlertCenter
+import com.mobisafe.app.cloud.CloudClient
+import com.mobisafe.app.cloud.Stats
+import java.util.concurrent.Executors
 import com.mobisafe.app.alert.MessageAnalyzer
 import com.mobisafe.app.model.Severity
 import com.mobisafe.app.util.Prefs
@@ -17,8 +20,19 @@ import com.mobisafe.app.util.Prefs
 class WhatsAppGuardService : NotificationListenerService() {
 
     private val seen = LinkedHashMap<Int, Long>()
+    private val worker = Executors.newSingleThreadExecutor()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // Checking can include a cloud link lookup, so never do it on the main thread.
+        worker.execute { process(sbn) }
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun process(sbn: StatusBarNotification) {
         try {
             if (sbn.packageName !in WHATSAPP) return
             if (!Prefs.messageGuard(this)) return
@@ -44,7 +58,18 @@ class WhatsAppGuardService : NotificationListenerService() {
             for ((sender, text) in messages) {
                 val key = (sbn.packageName + sender + text).hashCode()
                 if (!firstTime(key)) continue
-                val result = MessageAnalyzer.analyze(text) ?: continue
+                var result = MessageAnalyzer.analyze(text)
+                // Ask Mobisafe Cloud about links the local rules didn't already flag as dangerous
+                if (result == null || result.severity.rank < Severity.HIGH.rank) {
+                    val links = MessageAnalyzer.links(text)
+                    val bad = CloudClient.checkUrls(this, links).values.filter { it.malicious }
+                    if (bad.isNotEmpty()) {
+                        val reasons = bad.flatMap { it.reasons } + (result?.reasons ?: emptyList())
+                        result = MessageAnalyzer.Result(Severity.CRITICAL, reasons.distinct())
+                        Stats.add(this, Stats.LINK_ALARM)
+                    }
+                }
+                if (result == null) continue
                 val source = if (style?.isGroupConversation == true) "$sender in $chat" else sender
                 if (result.severity.rank >= Severity.HIGH.rank) {
                     AlertCenter.raise(this, AlertCenter.KIND_MESSAGE, text.take(300), source, result.reasons, result.severity)

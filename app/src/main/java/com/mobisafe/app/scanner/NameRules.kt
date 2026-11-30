@@ -23,16 +23,6 @@ object NameRules {
         "zip", "docx", "xlsx", "pptx", "odt", "ods", "odp", "jar", "apk", "apks", "xapk", "apkm",
         "epub", "aab", "kmz", "cbz", "ipa", "obb", "wastickers", "xps", "oxps", "3mf"
     )
-    /** Names used by fake bank / govt / invite APKs sent on WhatsApp in India. */
-    private val SCAM_WORDS = listOf(
-        "sbi", "yono", "hdfc", "icici", "axis", "kotak", "pnb", "bank", "kyc", "rto", "challan",
-        "parivahan", "pm kisan", "pmkisan", "kisan", "aadhaar", "aadhar", "pan card", "electricity",
-        "bijli", "invitation", "invite", "wedding", "shaadi", "marriage", "reward", "refund",
-        "income tax", "customer care", "customer support", "courier", "delivery", "whatsapp",
-        "update", "gift", "loan", "credit card", "bonus", "lottery", "upi", "paytm", "phonepe",
-        "gpay", "google pay", "bescom", "uppcl", "gas", "lpg", "traffic"
-    )
-
     fun ext(name: String): String = name.substringAfterLast('.', "").trim().lowercase(Locale.ROOT)
 
     fun doubleExtension(lower: String): String? {
@@ -50,5 +40,5 @@ object NameRules {
         return e in APK_EXT || e in WIN_EXEC || e == "dex"
     }
 
-    fun scamWordIn(lower: String): String? = SCAM_WORDS.firstOrNull { lower.contains(it) }
+    fun scamWordIn(lower: String): String? = com.mobisafe.app.cloud.RuleBook.get().scamWords.firstOrNull { lower.contains(it) }
 }

@@ -7,5 +7,6 @@ class MobisafeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
+        com.mobisafe.app.cloud.RuleBook.init(this)
     }
 }

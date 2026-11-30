@@ -8,6 +8,8 @@ import java.io.IOException
 /** SHA-256 hashes of known malware: built-in list + lists the user imports. */
 object SignatureDb {
     private const val USER_FILE = "signatures_user.txt"
+    private const val CLOUD_FILE = "signatures_cloud.txt"
+    private const val CLOUD_MAX = 60_000
     private val HEX = Regex("\\b[a-fA-F0-9]{64}\\b")
     @Volatile private var cache: Set<String>? = null
 
@@ -21,6 +23,8 @@ object SignatureDb {
             } catch (e: IOException) { /* no built-in list */ }
             val f = File(ctx.filesDir, USER_FILE)
             if (f.exists()) f.useLines { lines -> lines.forEach { addFrom(it, set) } }
+            val cf = File(ctx.filesDir, CLOUD_FILE)
+            if (cf.exists()) cf.useLines { lines -> lines.forEach { addFrom(it, set) } }
             cache = set
             return set
         }
@@ -49,6 +53,20 @@ object SignatureDb {
             File(ctx.filesDir, USER_FILE).appendText(fresh.joinToString("\n", postfix = "\n"))
             synchronized(this) { cache = null }
         }
+        return fresh.size
+    }
+
+    /** Adds signatures downloaded from Mobisafe Cloud (keeps the newest $CLOUD_MAX). Returns how many were new. */
+    @Synchronized
+    fun addCloud(ctx: Context, hashes: List<String>): Int {
+        val existing = load(ctx)
+        val fresh = hashes.map { it.lowercase() }.filter { HEX.matches(it) && it !in existing }.distinct()
+        if (fresh.isEmpty()) return 0
+        val f = File(ctx.filesDir, CLOUD_FILE)
+        f.appendText(fresh.joinToString("\n", postfix = "\n"))
+        val lines = f.readLines()
+        if (lines.size > CLOUD_MAX) f.writeText(lines.takeLast(CLOUD_MAX).joinToString("\n", postfix = "\n"))
+        synchronized(this) { cache = null }
         return fresh.size
     }
 

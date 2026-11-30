@@ -37,7 +37,7 @@ class SpyCheckActivity : AppCompatActivity() {
         b.progress.isVisible = true
         b.txtHeader.text = "Checking apps, WhatsApp and phone settings…"
         lifecycleScope.launch {
-            val list = withContext(Dispatchers.IO) { SpyDetector(applicationContext).run() }
+            val list = withContext(Dispatchers.IO) { SpyDetector(applicationContext, useCloud = true).run() }
             b.progress.isVisible = false
             adapter.submit(list)
             val serious = list.count { it.severity.rank >= Severity.MEDIUM.rank }

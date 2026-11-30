@@ -1,3 +1,5 @@
+![Mobisafe](branding/mobisafe-logo.png)
+
 # Mobisafe – Android antivirus & anti-spy app
 
 Mobisafe protects an Android phone mainly against attacks that come through **WhatsApp**:
@@ -101,3 +103,35 @@ Use the recent lists, not the full database. The full one is too big for a phone
 
 ## If money is stolen
 Call **1930** (National Cyber Crime Helpline) or report at **cybercrime.gov.in** immediately.
+
+## Mobisafe Cloud (automatic updates)
+
+The `cloud/` folder is the backend: a Cloudflare Worker with a D1 database (free plan is enough).
+
+What it does:
+- **Virus signatures, updated every 6 hours** from public threat feeds (MalwareBazaar, URLhaus, OpenPhish). Phones download only the new ones every 3 hours.
+- **Detection rules you control**: scam phrases, fake-bank brands, link shorteners, remote-control and modded-WhatsApp apps. Change them on the admin page and every phone picks them up at its next sync, with no new APK needed.
+- **Link check**: links in WhatsApp messages are checked against known phishing and malware sites.
+- **File and app check**: APKs, archives and sideloaded apps are fingerprinted (SHA-256) and checked against known malware.
+- **App updates**: phones are offered the newest Mobisafe.apk from this repo's Releases and update in-app.
+- **Admin page** (`/admin`): threats blocked on phones, active phones, rules, hashes and feed status.
+
+Privacy: phones send only file fingerprints, web addresses found in messages, and anonymous counters. Message text, files, contacts and phone numbers are never sent.
+
+### One-time setup
+1. Create a free Cloudflare account. In **My Profile › API Tokens › Create token**, use the "Edit Cloudflare Workers" template, add the **D1: Edit** permission, and create it. Copy the token and your **Account ID**.
+2. In this GitHub repo: **Settings › Secrets and variables › Actions › New repository secret**:
+   - `CLOUDFLARE_API_TOKEN`: the token
+   - `CLOUDFLARE_ACCOUNT_ID`: the account ID
+   - `MOBISAFE_ADMIN_TOKEN`: any long password for the admin page
+   - optional `ABUSECH_AUTH_KEY` (free at auth.abuse.ch) and `GSB_API_KEY` (Google Safe Browsing)
+3. **Actions › Deploy Mobisafe Cloud › Run workflow**. The run summary shows your cloud address, e.g. `https://mobisafe-cloud.yourname.workers.dev`.
+4. **Settings › Secrets and variables › Actions › Variables › New variable**: `MOBISAFE_CLOUD_URL` = that address. Then **Actions › Build Mobisafe APK › Run workflow**. New APKs then connect to the cloud on their own. You can also type the address in the app under *Mobisafe Cloud updates*.
+
+Local test of the backend: `cd cloud && npm run seed && npm test`.
+
+## Updates of the app itself
+Every push builds a new APK with a higher version number and publishes it under Releases.
+Installed copies check for it every 6 hours and show **Update available › Update now**.
+All builds are signed with the same key (`app/mobisafe-dev.keystore`), so updates install over the old version.
+For public distribution, set your own private key with the secrets `MOBISAFE_KEYSTORE_*`.

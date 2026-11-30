@@ -1,0 +1,79 @@
+name: Deploy Mobisafe Cloud
+
+# Needs these repository secrets (Settings › Secrets and variables › Actions):
+#   CLOUDFLARE_API_TOKEN   – Cloudflare API token with "Workers Scripts: Edit" and "D1: Edit"
+#   CLOUDFLARE_ACCOUNT_ID  – your Cloudflare account ID
+#   MOBISAFE_ADMIN_TOKEN   – any long password (12+ characters) for the /admin page
+# Optional:
+#   ABUSECH_AUTH_KEY       – free key from auth.abuse.ch (better malware feeds and hash lookups)
+#   GSB_API_KEY            – Google Safe Browsing API key (extra link checks)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "cloud/**"
+      - ".github/workflows/deploy-cloud.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy Mobisafe Cloud."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test
+        if: env.SKIP != '1'
+        run: npm run seed && npm test
+
+      - name: Create or find the database
+        if: env.SKIP != '1'
+        run: |
+          W="npx --yes wrangler@4"
+          ID=$($W d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const d=a.find(x=>x.name==="mobisafe-db");console.log(d?d.uuid:"")})')
+          if [ -z "$ID" ]; then
+            $W d1 create mobisafe-db
+            ID=$($W d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);console.log(a.find(x=>x.name==="mobisafe-db").uuid)})')
+          fi
+          echo "Database: $ID"
+          sed -i "s/REPLACED_AUTOMATICALLY_BY_DEPLOY/$ID/" wrangler.toml
+          $W d1 execute mobisafe-db --remote --yes --file=schema.sql
+          $W d1 execute mobisafe-db --remote --yes --file=seed.sql
+
+      - name: Deploy
+        if: env.SKIP != '1'
+        run: |
+          W="npx --yes wrangler@4"
+          $W deploy | tee deploy.log
+          if [ -n "${{ secrets.MOBISAFE_ADMIN_TOKEN }}" ]; then echo "${{ secrets.MOBISAFE_ADMIN_TOKEN }}" | $W secret put ADMIN_TOKEN; fi
+          if [ -n "${{ secrets.ABUSECH_AUTH_KEY }}" ]; then echo "${{ secrets.ABUSECH_AUTH_KEY }}" | $W secret put ABUSECH_AUTH_KEY; fi
+          if [ -n "${{ secrets.GSB_API_KEY }}" ]; then echo "${{ secrets.GSB_API_KEY }}" | $W secret put GSB_API_KEY; fi
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "## Mobisafe Cloud is live" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Cloud address: **$URL**" >> "$GITHUB_STEP_SUMMARY"
+          echo "Admin page: **$URL/admin**" >> "$GITHUB_STEP_SUMMARY"
+          echo "Put this address in Settings › Secrets and variables › Actions › Variables as MOBISAFE_CLOUD_URL, then re-run 'Build Mobisafe APK'." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Load the first threat feeds
+        if: env.SKIP != '1'
+        run: |
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          sleep 10
+          curl -s -X POST -H "authorization: Bearer ${{ secrets.MOBISAFE_ADMIN_TOKEN }}" "$URL/admin/api/refresh-feeds" || true

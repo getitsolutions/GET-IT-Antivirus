@@ -7,17 +7,40 @@ android {
     namespace = "com.mobisafe.app"
     compileSdk = 35
 
+    // Every GitHub build gets a higher version number, so phones can update in place.
+    val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
+    val cloudUrl = System.getenv("MOBISAFE_CLOUD_URL") ?: (project.findProperty("mobisafeCloudUrl") as String? ?: "")
+    val updateRepo = System.getenv("MOBISAFE_UPDATE_REPO") ?: "getitsolutions/GET-IT-Antivirus"
+
     defaultConfig {
         applicationId = "com.mobisafe.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = buildNumber
+        versionName = "1.$buildNumber"
+        buildConfigField("String", "CLOUD_URL", "\"$cloudUrl\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+    }
+
+    // One fixed signing key, so each new APK installs as an update over the old one.
+    // For public distribution, set MOBISAFE_KEYSTORE_* (GitHub secrets) to use your own private key.
+    signingConfigs {
+        create("mobisafe") {
+            val ks = System.getenv("MOBISAFE_KEYSTORE_FILE")
+            storeFile = if (ks.isNullOrBlank()) file("mobisafe-dev.keystore") else file(ks)
+            storePassword = System.getenv("MOBISAFE_KEYSTORE_PASSWORD") ?: "mobisafe"
+            keyAlias = System.getenv("MOBISAFE_KEY_ALIAS") ?: "mobisafe"
+            keyPassword = System.getenv("MOBISAFE_KEY_PASSWORD") ?: "mobisafe"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("mobisafe")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("mobisafe")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -30,6 +53,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
     packaging {
         resources {

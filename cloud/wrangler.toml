@@ -1,0 +1,16 @@
+name = "mobisafe-cloud"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+# Phones are offered the newest Mobisafe.apk from this repository's GitHub Releases.
+GITHUB_REPO = "getitsolutions/GET-IT-Antivirus"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mobisafe-db"
+database_id = "REPLACED_AUTOMATICALLY_BY_DEPLOY"
+
+[triggers]
+# Pull fresh threat feeds every 6 hours.
+crons = ["17 */6 * * *"]

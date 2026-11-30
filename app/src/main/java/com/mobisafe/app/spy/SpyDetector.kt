@@ -13,6 +13,8 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.provider.Settings
 import android.provider.Telephony
+import com.mobisafe.app.cloud.CloudClient
+import com.mobisafe.app.cloud.RuleBook
 import com.mobisafe.app.model.Action
 import com.mobisafe.app.model.Finding
 import com.mobisafe.app.model.Severity
@@ -26,7 +28,7 @@ import java.util.Locale
  * remote-control apps, screen readers, notification readers, fake/modded WhatsApp,
  * sideloaded keyboards / SMS apps (bank OTP theft), debugging, casting, no screen lock…
  */
-class SpyDetector(private val ctx: Context) {
+class SpyDetector(private val ctx: Context, private val useCloud: Boolean = false) {
 
     private enum class Tag { ACCESSIBILITY, NOTIFICATIONS, ADMIN, INSTALL, KEYBOARD, SMS_APP, OTHER }
     private class Issues { val reasons = mutableListOf<Pair<Severity, String>>(); val tags = mutableSetOf<Tag>() }
@@ -34,6 +36,10 @@ class SpyDetector(private val ctx: Context) {
     private val pm = ctx.packageManager
     private val cr = ctx.contentResolver
     private val apps = LinkedHashMap<String, Issues>()
+    private val rules = RuleBook.get()
+    private val TRUSTED_STORES = rules.trustedStores
+    private val INSTALLERS_OK = rules.trustedStores + INSTALLER_APPS
+    private val sideloaded = mutableListOf<ApplicationInfo>()
     private val installerCache = HashMap<String, String?>()
 
     private fun flag(pkg: String, sev: Severity, msg: String, tag: Tag = Tag.OTHER) {
@@ -81,14 +87,15 @@ class SpyDetector(private val ctx: Context) {
         } catch (e: Exception) { }
 
         // Known remote-control / screen-sharing apps
-        KNOWN_REMOTE.forEach { (pkg, label) ->
+        rules.remoteApps.forEach { (pkg, label) ->
             if (isInstalled(pkg)) flag(pkg, Severity.HIGH, "$label lets another person see and control your screen. Fraudsters posing as 'bank customer care', 'KYC update' or 'refund' ask victims to install it. Uninstall unless you use it yourself.")
         }
-        KNOWN_MIRROR.forEach { (pkg, label) ->
+        rules.mirrorApps.forEach { (pkg, label) ->
             if (isInstalled(pkg)) flag(pkg, Severity.LOW, "$label shows this phone (messages, notifications, screen) on a computer. Check that only your own computer is linked.")
         }
 
         scanInstalledApps()
+        if (useCloud) cloudReputation()
         apps.forEach { (pkg, issues) -> out.add(appFinding(pkg, issues)) }
         out.addAll(whatsAppAdvice())
         return out.sortedByDescending { it.severity.rank }
@@ -186,12 +193,13 @@ class SpyDetector(private val ctx: Context) {
             if (pkg in OFFICIAL_WHATSAPP && !system && !fromStore(pkg)) {
                 flag(pkg, Severity.HIGH, "This WhatsApp was NOT installed from the Play Store. It may be a fake or tampered copy. Back up chats, uninstall it and reinstall WhatsApp from the Play Store.")
             }
-            if (pkg in MODDED_WHATSAPP_EXTRA && !system) {
+            if (pkg in rules.moddedWhatsApp && !system) {
                 flag(pkg, Severity.CRITICAL, "Unofficial modded WhatsApp — can leak chats and contacts. Use the official WhatsApp only.")
             }
 
             if (system) continue
             if (fromStore(pkg)) continue
+            sideloaded.add(ai)
 
             // Sideloaded app: look at what it can do
             val granted = grantedPermissions(pi)
@@ -218,6 +226,47 @@ class SpyDetector(private val ctx: Context) {
             }
             flag(pkg, sev, "Installed from outside the Play Store and can: ${bits.joinToString()}.")
         }
+    }
+
+    /**
+     * Fingerprints every app installed from outside the Play Store and asks Mobisafe Cloud whether it is
+     * known malware. Results are cached per app version so each app is only uploaded-as-hash once.
+     */
+    private fun cloudReputation() {
+        if (!CloudClient.enabled(ctx) || sideloaded.isEmpty()) return
+        val cache = ctx.getSharedPreferences("app_reputation", Context.MODE_PRIVATE)
+        val toAsk = HashMap<String, MutableList<String>>() // sha -> packages
+        for (ai in sideloaded) {
+            val pkg = ai.packageName
+            @Suppress("DEPRECATION")
+            val stamp = try { pm.getPackageInfo(pkg, 0).lastUpdateTime } catch (e: Exception) { 0L }
+            val key = "$pkg|$stamp"
+            val known = cache.getString(key, null)
+            if (known != null) {
+                if (known.startsWith("bad:")) flagMalware(pkg, known.removePrefix("bad:"))
+                continue
+            }
+            val apk = File(ai.sourceDir ?: continue)
+            if (!apk.canRead() || apk.length() > 200L * 1024 * 1024) continue
+            val sha = try { com.mobisafe.app.scanner.FileTypes.sha256(apk) } catch (e: Exception) { continue }
+            toAsk.getOrPut(sha) { mutableListOf() }.add(key)
+            if (toAsk.size >= 40) break
+        }
+        if (toAsk.isEmpty()) return
+        val bad = CloudClient.checkHashes(ctx, toAsk.keys.toList())
+        val e = cache.edit()
+        for ((sha, keys) in toAsk) {
+            val name = bad[sha]
+            keys.forEach { key ->
+                e.putString(key, if (name != null) "bad:$name" else "ok")
+                if (name != null) flagMalware(key.substringBefore('|'), name)
+            }
+        }
+        e.apply()
+    }
+
+    private fun flagMalware(pkg: String, name: String) {
+        flag(pkg, Severity.CRITICAL, "Mobisafe Cloud: this app is KNOWN MALWARE ($name). Uninstall it now and change your banking passwords from another phone.")
     }
 
     private fun appFinding(pkg: String, issues: Issues): Finding {
@@ -319,36 +368,7 @@ class SpyDetector(private val ctx: Context) {
     }
 
     companion object {
-        private val TRUSTED_STORES = setOf(
-            "com.android.vending", "com.google.android.feedback",
-            "com.sec.android.app.samsungapps", "com.huawei.appmarket",
-            "com.xiaomi.market", "com.xiaomi.mipicks", "com.oppo.market", "com.heytap.market",
-            "com.vivo.appstore", "com.bbk.appstore", "com.amazon.venezia"
-        )
-        private val INSTALLERS_OK = TRUSTED_STORES + setOf(
-            "com.google.android.packageinstaller", "com.android.packageinstaller"
-        )
+        private val INSTALLER_APPS = setOf("com.google.android.packageinstaller", "com.android.packageinstaller")
         private val OFFICIAL_WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
-        /** Modded WhatsApp builds whose package name doesn't contain "whatsapp". */
-        private val MODDED_WHATSAPP_EXTRA = setOf("com.aero", "io.fouad.whatsapp")
-
-        /** Remote-control / screen-sharing apps used in "customer care" frauds. Edit to add more. */
-        private val KNOWN_REMOTE = mapOf(
-            "com.anydesk.anydeskandroid" to "AnyDesk",
-            "com.teamviewer.quicksupport.market" to "TeamViewer QuickSupport",
-            "com.teamviewer.host.market" to "TeamViewer Host",
-            "com.teamviewer.teamviewer.market.mobile" to "TeamViewer",
-            "com.carriez.flutter_hbb" to "RustDesk",
-            "com.sand.airdroid" to "AirDroid",
-            "com.sand.airmirror" to "AirMirror",
-            "com.sand.airdroidbiz" to "AirDroid Business",
-            "com.koushikdutta.vysor" to "Vysor",
-            "com.apowersoft.mirror" to "ApowerMirror",
-            "com.splashtop.remote.pad.v2" to "Splashtop",
-            "com.zoho.assist.agent" to "Zoho Assist"
-        )
-        private val KNOWN_MIRROR = mapOf(
-            "com.microsoft.appmanager" to "Link to Windows (Phone Link)"
-        )
     }
 }

@@ -104,6 +104,17 @@ object Notifications {
         post(c, FG_ID, foreground(c, status))
     }
 
+    fun updateAvailable(c: Context, version: String) {
+        val n = NotificationCompat.Builder(c, CH_ALERTS)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle("Mobisafe update available")
+            .setContentText("Version $version is ready. Tap to update.")
+            .setContentIntent(openApp(c, MainActivity::class.java, 5))
+            .setAutoCancel(true)
+            .build()
+        post(c, 2002, n)
+    }
+
     fun summary(c: Context, title: String, text: String) {
         val n = NotificationCompat.Builder(c, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_shield)

@@ -96,6 +96,7 @@ class ScanActivity : AppCompatActivity() {
                 }
             }
             adapter.submit(summary.findings)
+            com.mobisafe.app.cloud.Stats.add(applicationContext, com.mobisafe.app.cloud.Stats.SCAN)
             val threats = summary.findings.count { it.severity.rank >= Severity.MEDIUM.rank }
             val head = if (summary.cancelled) "Stopped. " else "Scan complete. "
             val tail = if (summary.findings.isEmpty()) "no threats found. ✓"

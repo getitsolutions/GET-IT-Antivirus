@@ -40,11 +40,15 @@ jobs:
 
       - name: Build APK
         if: env.SKIP != '1'
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          MOBISAFE_CLOUD_URL: ${{ vars.MOBISAFE_CLOUD_URL }}
+          MOBISAFE_UPDATE_REPO: ${{ github.repository }}
         run: |
           cd "$PROJ"
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Mobisafe.apk"
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Mobisafe.apk"
 
       - uses: actions/upload-artifact@v4
         if: env.SKIP != '1'
@@ -60,4 +64,4 @@ jobs:
           gh release create "build-${{ github.run_number }}" Mobisafe.apk \
             --repo "${{ github.repository }}" \
             --title "Mobisafe build ${{ github.run_number }}" \
-            --notes "Tap Mobisafe.apk below to download it, then open it to install."
+            --notes "Mobisafe version 1.${{ github.run_number }}. Tap Mobisafe.apk below to download it, then open it to install. Phones that already have Mobisafe get this update automatically."

@@ -1,6 +1,7 @@
 package com.mobisafe.app.scanner
 
 import android.content.Context
+import com.mobisafe.app.cloud.CloudClient
 import com.mobisafe.app.model.Action
 import com.mobisafe.app.model.Finding
 import com.mobisafe.app.model.ScanSummary
@@ -13,7 +14,7 @@ import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-class FileScanner(private val ctx: Context) {
+class FileScanner(private val ctx: Context, private val useCloud: Boolean = true) {
 
     private val sigs = SignatureDb.load(ctx)
     private val ignored = Prefs.ignored(ctx)
@@ -81,8 +82,10 @@ class FileScanner(private val ctx: Context) {
 
         // 1. Known-virus signature
         val plainMedia = FileTypes.isMedia(kind) && ext in NameRules.MEDIA_EXT
-        if (!plainMedia && size <= MAX_HASH_BYTES && sigs.isNotEmpty()) {
+        var sha: String? = null
+        if (!plainMedia && size <= MAX_HASH_BYTES) {
             val h = FileTypes.sha256(file)
+            sha = h
             if (h in sigs) r.add(Severity.CRITICAL, "Matches a known virus signature (SHA-256 ${h.take(12)}…)")
         }
         if (size <= 4096 && FileTypes.readText(file, 4096).contains(EICAR)) {
@@ -169,6 +172,15 @@ class FileScanner(private val ctx: Context) {
                 r.add(Severity.MEDIUM, "Contains hidden script that can redirect you to a scam website")
             }
             if (ext == "svg" && "<script" in t) r.add(Severity.MEDIUM, "Image file with hidden script inside")
+        }
+
+        // 8. Ask Mobisafe Cloud about programs and archives that weren't already caught by a signature
+        val program = ext in NameRules.APK_EXT || kind in setOf(Kind.ZIP, Kind.RAR, Kind.EXE, Kind.DEX, Kind.ELF) || ext in NameRules.WIN_EXEC
+        val h = sha
+        if (useCloud && program && h != null && h !in sigs && CloudClient.enabled(ctx)) {
+            CloudClient.checkHashes(ctx, listOf(h))[h]?.let { name ->
+                r.add(Severity.CRITICAL, "Mobisafe Cloud: known malware — $name")
+            }
         }
 
         if (r.isEmpty) return null

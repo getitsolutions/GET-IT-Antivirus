@@ -1,0 +1,10 @@
+{
+  "name": "mobisafe-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node scripts/make-seed.mjs",
+    "test": "node --experimental-sqlite --no-warnings test/api.test.mjs",
+    "deploy": "wrangler deploy"
+  }
+}

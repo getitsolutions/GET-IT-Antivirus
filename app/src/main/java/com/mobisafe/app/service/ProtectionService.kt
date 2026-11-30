@@ -17,6 +17,8 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.mobisafe.app.alert.AlertCenter
+import com.mobisafe.app.cloud.CloudSync
+import com.mobisafe.app.cloud.UpdateManager
 import com.mobisafe.app.model.Finding
 import com.mobisafe.app.model.Severity
 import com.mobisafe.app.scanner.FileScanner
@@ -179,7 +181,7 @@ class ProtectionService : Service() {
      */
     private fun checkApps(justInstalled: String?) {
         try {
-            val all = SpyDetector(this).run()
+            val all = SpyDetector(this, useCloud = true).run()
             val serious = all.filter { it.severity.rank >= Severity.HIGH.rank }
             val keys = serious.map { it.id + ":" + it.severity.name }.toSet()
             val already = Prefs.alertedKeys(this)
@@ -257,6 +259,16 @@ class ProtectionService : Service() {
             }
             Prefs.setLastScan(this, "Live check ${now()}: $files WhatsApp files checked — " +
                 if (threats == 0) "no threats ✓" else "$threats threat(s), $removed removed")
+        }
+        // Regular updates from Mobisafe Cloud: virus signatures, detection rules, app version
+        if (CloudSync.isDue(this)) CloudSync.syncAll(this)
+        if (UpdateManager.isDue(this)) {
+            UpdateManager.check(this)?.let { u ->
+                if (Prefs.notifiedUpdate(this) < u.versionCode) {
+                    Notifications.updateAvailable(this, u.versionName)
+                    Prefs.setNotifiedUpdate(this, u.versionCode)
+                }
+            }
         }
         checkApps(null)
         val status = "Live • last check ${now()} • $files files • " + if (threats == 0) "all clear" else "$threats threat(s)"

@@ -36,6 +36,26 @@ object Prefs {
     fun lastAppCheck(c: Context): String? = sp(c).getString("last_app_check", null)
     fun setLastAppCheck(c: Context, text: String) = sp(c).edit().putString("last_app_check", text).apply()
 
+    // ---- Mobisafe Cloud ----
+    fun cloudEnabled(c: Context) = sp(c).getBoolean("cloud_enabled", true)
+    fun setCloudEnabled(c: Context, on: Boolean) = sp(c).edit().putBoolean("cloud_enabled", on).apply()
+    fun cloudUrl(c: Context): String = sp(c).getString("cloud_url", "") ?: ""
+    fun setCloudUrl(c: Context, url: String) = sp(c).edit().putString("cloud_url", url.trim()).apply()
+    fun rulesVersion(c: Context) = sp(c).getLong("rules_version", 0L)
+    fun setRulesVersion(c: Context, v: Long) = sp(c).edit().putLong("rules_version", v).apply()
+    fun signatureCursor(c: Context) = sp(c).getLong("sig_cursor", 0L)
+    fun setSignatureCursor(c: Context, v: Long) = sp(c).edit().putLong("sig_cursor", v).apply()
+    fun cloudStatus(c: Context): String? = sp(c).getString("cloud_status", null)
+    fun setCloudStatus(c: Context, s: String) = sp(c).edit().putString("cloud_status", s).apply()
+    fun lastCloudSyncMs(c: Context) = sp(c).getLong("cloud_sync_ms", 0L)
+    fun setLastCloudSyncMs(c: Context, v: Long) = sp(c).edit().putLong("cloud_sync_ms", v).apply()
+    fun lastUpdateCheckMs(c: Context) = sp(c).getLong("update_check_ms", 0L)
+    fun setLastUpdateCheckMs(c: Context, v: Long) = sp(c).edit().putLong("update_check_ms", v).apply()
+    fun availableUpdate(c: Context): String? = sp(c).getString("available_update", null)
+    fun setAvailableUpdate(c: Context, json: String?) = sp(c).edit().putString("available_update", json).apply()
+    fun notifiedUpdate(c: Context) = sp(c).getInt("notified_update", 0)
+    fun setNotifiedUpdate(c: Context, v: Int) = sp(c).edit().putInt("notified_update", v).apply()
+
     fun lastScan(c: Context): String? = sp(c).getString("last_scan", null)
     fun setLastScan(c: Context, text: String) = sp(c).edit().putString("last_scan", text).apply()
 }

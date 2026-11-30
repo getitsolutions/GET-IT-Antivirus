@@ -1,0 +1,35 @@
+{
+  "phrase": {
+    "bank / KYC threat": ["kyc", "account will be blocked", "account blocked", "account suspended", "account band", "khata band", "pan card update", "pan update", "aadhaar link", "aadhar link", "card blocked", "net banking blocked", "reward points", "redeem points", "credit card limit", "केवाईसी", "खाता बंद", "पैन कार्ड"],
+    "OTP / PIN request": ["share otp", "send otp", "tell otp", "otp bata", "otp bhej", "6 digit code", "6-digit code", "verification code", "upi pin", "enter pin to receive", "mpin", "cvv", "ओटीपी"],
+    "prize / lottery": ["you have won", "you won", "lottery", "kbc", "lucky draw", "jackpot", "cash prize", "claim your prize", "inaam", "लॉटरी", "इनाम", "free recharge", "gift card"],
+    "fake job / task": ["part time job", "part-time job", "work from home", "like youtube videos", "like videos and earn", "daily income", "earn rs", "earn ₹", "task based", "prepaid task", "telegram task", "salary per day"],
+    "police / legal threat": ["digital arrest", "cbi", "narcotics", "customs", "drugs found", "arrest warrant", "cyber cell", "court notice", "fedex parcel", "parcel seized", "money laundering", "गिरफ्तार"],
+    "bill / challan threat": ["electricity will be disconnected", "power will be cut", "bijli kat", "bijli connection", "electricity bill update", "light bill", "challan pending", "e-challan", "बिजली", "चालान", "sim will be blocked", "sim block"],
+    "remote-control request": ["anydesk", "teamviewer", "quick support", "quicksupport", "rustdesk", "airdroid", "screen share", "screen sharing"],
+    "investment scam": ["double your money", "guaranteed return", "guaranteed profit", "100% profit", "crypto profit", "stock tips", "ipo allotment", "trading group", "vip group"],
+    "fake customer care / refund": ["customer care", "customer support", "refund", "cashback", "wrong transaction", "sent by mistake"]
+  },
+  "brand": ["sbi", "yono", "hdfc", "icici", "axis", "kotak", "pnb", "bankofbaroda", "canara", "paytm", "phonepe", "gpay", "googlepay", "bhim", "npci", "kyc", "uidai", "aadhaar", "aadhar", "incometax", "parivahan", "echallan", "epfo", "uppcl", "bescom", "indiapost", "lic", "whatsapp", "amazon", "flipkart"],
+  "official": ["sbi.co.in", "onlinesbi.sbi", "sbi", "hdfcbank.com", "icicibank.com", "axisbank.com", "kotak.com", "pnbindia.in", "bankofbaroda.in", "canarabank.com", "paytm.com", "phonepe.com", "npci.org.in", "bhimupi.org.in", "gov.in", "nic.in", "uidai.gov.in", "epfindia.gov.in", "licindia.in", "indiapost.gov.in", "whatsapp.com", "whatsapp.net", "wa.me", "amazon.in", "amazon.com", "flipkart.com", "google.com", "youtube.com", "youtu.be", "instagram.com", "facebook.com"],
+  "shortener": ["bit.ly", "tinyurl.com", "cutt.ly", "is.gd", "t.ly", "rb.gy", "shorturl.at", "tiny.cc", "s.id", "goo.su", "ow.ly", "rebrand.ly", "bitly.ws", "v.gd", "shorturl.gg", "t.co", "lnkd.in", "surl.li", "tinu.be"],
+  "risky_tld": ["xyz", "top", "click", "icu", "buzz", "rest", "cyou", "shop", "live", "club", "vip", "work", "tk", "ml", "ga", "cf", "gq", "link"],
+  "remote_app": {
+    "com.anydesk.anydeskandroid": "AnyDesk",
+    "com.teamviewer.quicksupport.market": "TeamViewer QuickSupport",
+    "com.teamviewer.host.market": "TeamViewer Host",
+    "com.teamviewer.teamviewer.market.mobile": "TeamViewer",
+    "com.carriez.flutter_hbb": "RustDesk",
+    "com.sand.airdroid": "AirDroid",
+    "com.sand.airmirror": "AirMirror",
+    "com.sand.airdroidbiz": "AirDroid Business",
+    "com.koushikdutta.vysor": "Vysor",
+    "com.apowersoft.mirror": "ApowerMirror",
+    "com.splashtop.remote.pad.v2": "Splashtop",
+    "com.zoho.assist.agent": "Zoho Assist"
+  },
+  "mirror_app": { "com.microsoft.appmanager": "Link to Windows (Phone Link)" },
+  "modded_whatsapp": ["com.aero", "io.fouad.whatsapp"],
+  "scam_word": ["sbi", "yono", "hdfc", "icici", "axis", "kotak", "pnb", "bank", "kyc", "rto", "challan", "parivahan", "pm kisan", "pmkisan", "kisan", "aadhaar", "aadhar", "pan card", "electricity", "bijli", "invitation", "invite", "wedding", "shaadi", "marriage", "reward", "refund", "income tax", "customer care", "customer support", "courier", "delivery", "whatsapp", "update", "gift", "loan", "credit card", "bonus", "lottery", "upi", "paytm", "phonepe", "gpay", "google pay", "bescom", "uppcl", "gas", "lpg", "traffic"],
+  "trusted_store": ["com.android.vending", "com.google.android.feedback", "com.sec.android.app.samsungapps", "com.huawei.appmarket", "com.xiaomi.market", "com.xiaomi.mipicks", "com.oppo.market", "com.heytap.market", "com.vivo.appstore", "com.bbk.appstore", "com.amazon.venezia"]
+}
