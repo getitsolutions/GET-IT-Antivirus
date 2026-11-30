@@ -1,0 +1,1 @@
+# Add dangerous website names here, one per line (e.g. fake-sbi-login.top).

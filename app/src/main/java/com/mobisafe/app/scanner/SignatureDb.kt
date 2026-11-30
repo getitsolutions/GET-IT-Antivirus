@@ -10,6 +10,7 @@ object SignatureDb {
     private const val USER_FILE = "signatures_user.txt"
     private const val CLOUD_FILE = "signatures_cloud.txt"
     private const val CLOUD_MAX = 60_000
+    const val FEED_FILE = "signatures_feed.txt"
     private val HEX = Regex("\\b[a-fA-F0-9]{64}\\b")
     @Volatile private var cache: Set<String>? = null
 
@@ -23,6 +24,8 @@ object SignatureDb {
             } catch (e: IOException) { /* no built-in list */ }
             val f = File(ctx.filesDir, USER_FILE)
             if (f.exists()) f.useLines { lines -> lines.forEach { addFrom(it, set) } }
+            val ff = File(ctx.filesDir, FEED_FILE)
+            if (ff.exists()) ff.useLines { lines -> lines.forEach { addFrom(it, set) } }
             val cf = File(ctx.filesDir, CLOUD_FILE)
             if (cf.exists()) cf.useLines { lines -> lines.forEach { addFrom(it, set) } }
             cache = set
@@ -69,6 +72,9 @@ object SignatureDb {
         synchronized(this) { cache = null }
         return fresh.size
     }
+
+    /** Call after replacing the threat-feed signature file. */
+    fun reload() = synchronized(this) { cache = null }
 
     fun count(ctx: Context) = load(ctx).size
 }

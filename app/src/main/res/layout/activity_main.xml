@@ -47,6 +47,28 @@
                     android:layout_marginTop="4dp"
                     android:gravity="center"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                <TextView
+                    android:id="@+id/txtScore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progressScore"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="8dp" />
+
+                <TextView
+                    android:id="@+id/txtScoreTips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textAppearance="?attr/textAppearanceBodySmall" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -142,6 +164,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Check for spying, mirroring &amp; bank-data theft" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLinkCheck"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Check a link or message" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrivacy"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Privacy check: camera, mic, location, SMS" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -282,7 +318,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Cloud address (https://….workers.dev)">
+            android:hint="Optional: your own Mobisafe Cloud address">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editCloudUrl"
@@ -337,6 +373,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="Open quarantine" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHistory"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Threat history" />
 
         <!-- Signatures -->
         <TextView

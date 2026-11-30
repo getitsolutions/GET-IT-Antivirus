@@ -1,0 +1,65 @@
+name: Mobisafe threat feed
+
+# Every 6 hours: collects new malware fingerprints and dangerous websites, adds your rules
+# (cloud/seed-rules.json), and publishes them to the "threat-feed" branch.
+# Every Mobisafe phone downloads the changes automatically — no server or account needed.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [mobisafe-full]
+    paths:
+      - "cloud/seed-rules.json"
+      - "cloud/extra-hashes.txt"
+      - "cloud/extra-bad-hosts.txt"
+      - "cloud/scripts/build-feed.mjs"
+      - ".github/workflows/threat-feed.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threat-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get Mobisafe rules and feed builder
+        uses: actions/checkout@v5
+        with:
+          ref: mobisafe-full
+          path: src
+
+      - name: Get the current feed
+        id: prev
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          ref: threat-feed
+          path: feed
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Build the feed
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+        run: |
+          mkdir -p feed
+          node src/cloud/scripts/build-feed.mjs src/cloud feed out | tee summary.json
+          echo '## Mobisafe threat feed updated' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat summary.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to the threat-feed branch
+        run: |
+          cd out
+          git init -q -b threat-feed
+          git config user.name "Mobisafe feed bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Threat feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" threat-feed

@@ -68,6 +68,8 @@ object AlertCenter {
             .build()
         post(app, id, n)
         Alarm.start(app)
+        com.mobisafe.app.util.HistoryLog.add(app, headline, (if (kind == KIND_MESSAGE) "\"" + title.take(150) + "\"\n" else title + "\n") +
+            reasons.take(3).joinToString("\n") { "• $it" }, severity)
         com.mobisafe.app.cloud.Stats.add(app, when (kind) {
             KIND_MESSAGE -> com.mobisafe.app.cloud.Stats.MESSAGE_ALARM
             KIND_APP -> com.mobisafe.app.cloud.Stats.APP_ALARM

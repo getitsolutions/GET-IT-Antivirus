@@ -65,6 +65,9 @@ class MainActivity : AppCompatActivity() {
         b.btnQuarantine.setOnClickListener { startActivity(Intent(this, QuarantineActivity::class.java)) }
         b.btnImportSigs.setOnClickListener { pickSignatures.launch(arrayOf("*/*")) }
         b.btnTestAlarm.setOnClickListener { testAlarm() }
+        b.btnLinkCheck.setOnClickListener { startActivity(Intent(this, LinkCheckActivity::class.java)) }
+        b.btnPrivacy.setOnClickListener { startActivity(Intent(this, PrivacyActivity::class.java)) }
+        b.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
         b.editCloudUrl.setText(Prefs.cloudUrl(this).ifBlank { BuildConfig.CLOUD_URL })
         b.btnCloudSync.setOnClickListener { saveCloudUrl(); syncCloud(manual = true) }
         b.btnCheckUpdate.setOnClickListener { checkForUpdate(manual = true) }
@@ -93,8 +96,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncCloud(manual: Boolean) {
-        if (!CloudClient.enabled(this)) {
-            if (manual) Toast.makeText(this, "Turn on Mobisafe Cloud and enter its https:// address first", Toast.LENGTH_LONG).show()
+        if (!Prefs.cloudEnabled(this)) {
+            if (manual) Toast.makeText(this, "Turn on cloud updates first", Toast.LENGTH_LONG).show()
             return
         }
         b.txtCloudStatus.text = "Updating from Mobisafe Cloud…"
@@ -132,6 +135,34 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this@MainActivity, "Allow Mobisafe to install updates, then tap Update now again", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** Security score out of 100 with the most useful next steps. */
+    private fun showScore(access: Boolean, realtime: Boolean) {
+        var score = 100
+        val tips = mutableListOf<String>()
+        if (!access) { score -= 25; tips.add("Allow file access") }
+        if (!realtime) { score -= 20; tips.add("Turn on live protection") }
+        if (!Prefs.messageGuard(this) || !hasListenerAccess()) { score -= 10; tips.add("Turn on the WhatsApp danger alarm") }
+        if (!Prefs.cloudEnabled(this)) { score -= 10; tips.add("Turn on cloud updates") }
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (km != null && !km.isDeviceSecure) { score -= 10; tips.add("Set a screen lock") }
+        val issues = Prefs.spyIssues(this)
+        when {
+            issues < 0 -> { score -= 5; tips.add("Run the spying check") }
+            issues > 0 -> { score -= minOf(40, issues * 10); tips.add("Fix $issues problem(s) in the spying check") }
+        }
+        score = score.coerceIn(0, 100)
+        b.txtScore.text = "Security score: $score / 100"
+        b.progressScore.setProgressCompat(score, false)
+        b.progressScore.setIndicatorColor(
+            when {
+                score >= 85 -> ContextCompat.getColor(this, R.color.brand)
+                score >= 60 -> Severity.MEDIUM.color
+                else -> Severity.CRITICAL.color
+            }
+        )
+        b.txtScoreTips.text = if (tips.isEmpty()) "Excellent — everything is switched on." else "To improve: " + tips.take(3).joinToString(" • ")
     }
 
     private fun hasListenerAccess() = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
@@ -262,12 +293,13 @@ class MainActivity : AppCompatActivity() {
         b.switchCloud.setOnCheckedChangeListener { _, on -> Prefs.setCloudEnabled(this, on); if (on) { saveCloudUrl(); syncCloud(manual = true) } else refresh() }
         b.txtCloudStatus.text = when {
             !Prefs.cloudEnabled(this) -> "Off — only the built-in rules are used."
-            CloudClient.baseUrl(this) == null -> "Enter your Mobisafe Cloud address to get updates every 3 hours."
-            else -> (Prefs.cloudStatus(this) ?: "Not updated yet.") + "\nUpdates every 3 hours. Mobisafe version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})."
+            else -> (Prefs.cloudStatus(this) ?: "Not updated yet — tap Update now.") + "\nUpdates every 3 hours. Mobisafe version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})."
         }
         val update = UpdateManager.available(this)
         b.cardUpdate.isVisible = update != null
         if (update != null) b.txtUpdate.text = "Update available: Mobisafe ${update.versionName}"
+
+        showScore(access, realtime)
 
         b.txtLastScan.text = Prefs.lastScan(this) ?: "No scan yet — start with the WhatsApp scan."
 

@@ -31,6 +31,9 @@ object MessageAnalyzer {
         URL.findAll(text).forEach { m ->
             val host = hostOf(m.value) ?: return@forEach
             hasLink = true
+            if (com.mobisafe.app.cloud.BadHosts.contains(host)) {
+                reasons.add(Severity.CRITICAL to "Known phishing / malware website ($host) — listed in the Mobisafe threat feed")
+            }
             when {
                 host.startsWith("xn--") || host.contains(".xn--") ->
                     reasons.add(Severity.HIGH to "Link uses look-alike letters to copy a real website ($host)")

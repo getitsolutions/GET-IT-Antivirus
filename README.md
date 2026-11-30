@@ -104,7 +104,16 @@ Use the recent lists, not the full database. The full one is too big for a phone
 ## If money is stolen
 Call **1930** (National Cyber Crime Helpline) or report at **cybercrime.gov.in** immediately.
 
-## Mobisafe Cloud (automatic updates)
+## Threat feed: automatic updates, no setup needed
+
+`.github/workflows/threat-feed.yml` runs on GitHub every 6 hours. It collects new malware fingerprints (MalwareBazaar) and
+dangerous websites (URLhaus, OpenPhish), adds the rules from `cloud/seed-rules.json`, and publishes everything to the
+`threat-feed` branch. Every Mobisafe phone downloads only what changed, every 3 hours.
+
+To push a new rule or malware hash to all phones, edit `cloud/seed-rules.json`, `cloud/extra-hashes.txt` or
+`cloud/extra-bad-hosts.txt` on GitHub and commit. Phones receive it within a few hours.
+
+## Mobisafe Cloud (optional, for link/file look-ups and the admin dashboard)
 
 The `cloud/` folder is the backend: a Cloudflare Worker with a D1 database (free plan is enough).
 

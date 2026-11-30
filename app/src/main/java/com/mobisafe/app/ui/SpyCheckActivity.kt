@@ -41,6 +41,7 @@ class SpyCheckActivity : AppCompatActivity() {
             b.progress.isVisible = false
             adapter.submit(list)
             val serious = list.count { it.severity.rank >= Severity.MEDIUM.rank }
+            com.mobisafe.app.util.Prefs.setSpyIssues(applicationContext, list.count { it.severity.rank >= Severity.HIGH.rank })
             b.txtHeader.text = if (serious == 0)
                 "✓ No signs of spying, screen mirroring or bank-data theft found. Follow the WhatsApp tips below to stay safe."
             else

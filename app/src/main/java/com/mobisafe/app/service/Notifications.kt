@@ -73,6 +73,7 @@ object Notifications {
                 .putExtra(ThreatActionReceiver.EXTRA_SEVERITY, f.severity.name),
             FLAGS
         )
+        com.mobisafe.app.util.HistoryLog.add(c, "Risky file found: ${f.title}", f.detail, f.severity)
         val n = NotificationCompat.Builder(c, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle("${f.severity.label} risk: ${f.title}")
@@ -128,6 +129,8 @@ object Notifications {
     }
 
     fun suspiciousMessage(c: Context, source: String, text: String, reasons: List<String>) {
+        com.mobisafe.app.util.HistoryLog.add(c, "Suspicious WhatsApp message from $source",
+            "\"" + text.take(150) + "\"\n" + reasons.joinToString("\n") { "• $it" }, com.mobisafe.app.model.Severity.MEDIUM)
         val n = NotificationCompat.Builder(c, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle("Suspicious WhatsApp message from $source")

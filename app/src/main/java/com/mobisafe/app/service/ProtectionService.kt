@@ -183,6 +183,7 @@ class ProtectionService : Service() {
         try {
             val all = SpyDetector(this, useCloud = true).run()
             val serious = all.filter { it.severity.rank >= Severity.HIGH.rank }
+            Prefs.setSpyIssues(this, serious.size)
             val keys = serious.map { it.id + ":" + it.severity.name }.toSet()
             val already = Prefs.alertedKeys(this)
 
@@ -235,7 +236,7 @@ class ProtectionService : Service() {
             val nowMs = System.currentTimeMillis()
             val full = nowMs - lastFullSweep > 24 * 60 * 60 * 1000L
             val since = if (full) 0L else lastSweep - 60_000L
-            val summary = FileScanner(this).scanTree(Locations.whatsappDirs(), AtomicBoolean(false), since) { _, _ -> }
+            val summary = FileScanner(this).scanTree(Locations.quickScanDirs(), AtomicBoolean(false), since) { _, _ -> }
             lastSweep = nowMs
             if (full) lastFullSweep = nowMs
             files = summary.filesScanned
@@ -250,14 +251,14 @@ class ProtectionService : Service() {
             if (dangerous.isNotEmpty()) {
                 AlertCenter.raise(
                     this, AlertCenter.KIND_FILE,
-                    if (dangerous.size == 1) dangerous[0].title else "${dangerous.size} dangerous WhatsApp files",
-                    "WhatsApp (background check)",
+                    if (dangerous.size == 1) dangerous[0].title else "${dangerous.size} dangerous files",
+                    "WhatsApp / Downloads (background check)",
                     dangerous.map { it.title + ": " + it.detail.lineSequence().first().removePrefix("• ") },
                     dangerous.maxBy { it.severity.rank }.severity,
                     dangerous[0].filePath, removed > 0
                 )
             }
-            Prefs.setLastScan(this, "Live check ${now()}: $files WhatsApp files checked — " +
+            Prefs.setLastScan(this, "Live check ${now()}: $files files checked (WhatsApp, Telegram, Downloads) — " +
                 if (threats == 0) "no threats ✓" else "$threats threat(s), $removed removed")
         }
         // Regular updates from Mobisafe Cloud: virus signatures, detection rules, app version

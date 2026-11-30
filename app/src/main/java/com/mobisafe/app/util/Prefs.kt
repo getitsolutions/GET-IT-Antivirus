@@ -56,6 +56,12 @@ object Prefs {
     fun notifiedUpdate(c: Context) = sp(c).getInt("notified_update", 0)
     fun setNotifiedUpdate(c: Context, v: Int) = sp(c).edit().putInt("notified_update", v).apply()
 
+    fun feedVersion(c: Context, part: String): String = sp(c).getString("feed_$part", "") ?: ""
+    fun setFeedVersion(c: Context, part: String, v: String) = sp(c).edit().putString("feed_$part", v).apply()
+
+    fun spyIssues(c: Context) = sp(c).getInt("spy_issues", -1)
+    fun setSpyIssues(c: Context, n: Int) = sp(c).edit().putInt("spy_issues", n).apply()
+
     fun lastScan(c: Context): String? = sp(c).getString("last_scan", null)
     fun setLastScan(c: Context, text: String) = sp(c).edit().putString("last_scan", text).apply()
 }

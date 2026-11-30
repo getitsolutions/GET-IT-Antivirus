@@ -55,6 +55,21 @@
         </activity>
 
         <activity android:name=".ui.SpyCheckActivity" android:exported="false" />
+        <activity android:name=".ui.PrivacyActivity" android:exported="false" />
+        <activity android:name=".ui.HistoryActivity" android:exported="false" />
+
+        <!-- WhatsApp › long-press a message › Share › "Check link with Mobisafe" -->
+        <activity
+            android:name=".ui.LinkCheckActivity"
+            android:exported="true"
+            android:label="@string/share_link_label"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <activity android:name=".ui.QuarantineActivity" android:exported="false" />
         <activity
             android:name=".ui.AlertActivity"

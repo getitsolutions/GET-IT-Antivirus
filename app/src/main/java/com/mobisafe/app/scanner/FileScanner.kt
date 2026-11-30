@@ -27,18 +27,28 @@ class FileScanner(private val ctx: Context, private val useCloud: Boolean = true
         fun text(): String = items.sortedByDescending { it.first.rank }.joinToString("\n") { "• " + it.second }
     }
 
-    /** Walks folders and scans every file. */
+    /** Fingerprint of everything the scanner knows; when it changes, cached "clean" results are re-checked. */
+    private val knowledgeVersion: String =
+        "${sigs.size}-${com.mobisafe.app.cloud.RuleBook.get().version}-${com.mobisafe.app.cloud.BadHosts.count()}"
+
+    /**
+     * Walks folders and scans every file. Files unchanged since they were last found clean are skipped
+     * (set [fullRescan] to check everything again).
+     */
     fun scanTree(
         roots: List<File>,
         cancelled: AtomicBoolean,
         modifiedAfter: Long = 0L,
+        fullRescan: Boolean = false,
         progress: (Int, String) -> Unit
     ): ScanSummary {
+        val cache = ScanCache(ctx, knowledgeVersion)
         val seen = HashSet<String>()
         val stack = ArrayDeque<Pair<File, Int>>()
         roots.forEach { stack.addLast(it to 0) }
         val findings = mutableListOf<Finding>()
         var count = 0
+        var lastProgress = 0L
         while (stack.isNotEmpty() && !cancelled.get()) {
             val (f, depth) = stack.removeLast()
             val canon = try { f.canonicalPath } catch (e: IOException) { continue }
@@ -48,16 +58,25 @@ class FileScanner(private val ctx: Context, private val useCloud: Boolean = true
                 f.listFiles()?.forEach { stack.addLast(it to depth + 1) }
             } else if (f.isFile) {
                 count++
-                if (count % 20 == 0) progress(count, f.name)
+                val now = System.currentTimeMillis()
+                if (now - lastProgress > 150) { // at most ~7 screen updates a second keeps the UI smooth
+                    lastProgress = now
+                    progress(count, f.name)
+                }
                 if (f.absolutePath in ignored) continue
                 if (modifiedAfter > 0 && f.lastModified() < modifiedAfter) continue
+                if (!fullRescan && cache.isKnownClean(f)) continue
                 try {
-                    scanFile(f)?.let { findings.add(it) }
+                    val finding = scanFile(f)
+                    if (finding == null) cache.markClean(f) else { cache.forget(f); findings.add(finding) }
                 } catch (e: Exception) {
                     // unreadable file: skip
                 }
+                if (count % 500 == 0) cache.save()
             }
         }
+        cache.save()
+        progress(count, "")
         return ScanSummary(count, findings.sortedByDescending { it.severity.rank }, cancelled.get())
     }
 

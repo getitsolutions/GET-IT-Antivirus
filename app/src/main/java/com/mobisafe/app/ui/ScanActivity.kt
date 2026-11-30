@@ -56,6 +56,14 @@ class ScanActivity : AppCompatActivity() {
         b.recycler.adapter = adapter
         b.btnStop.setOnClickListener { if (finished) finish() else cancelled.set(true) }
 
+        if (intent.action == Intent.ACTION_SEND &&
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) == null &&
+            !intent.getStringExtra(Intent.EXTRA_TEXT).isNullOrBlank()
+        ) {
+            startActivity(Intent(this, LinkCheckActivity::class.java).putExtra(Intent.EXTRA_TEXT, intent.getStringExtra(Intent.EXTRA_TEXT)))
+            finish()
+            return
+        }
         val shared: Uri? = if (intent.action == Intent.ACTION_SEND)
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         else intent.data
@@ -104,6 +112,8 @@ class ScanActivity : AppCompatActivity() {
             val msg = "$head${summary.filesScanned} files checked — $tail"
             val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date())
             Prefs.setLastScan(applicationContext, "Last scan ($title, $time): $msg")
+            if (threats > 0) com.mobisafe.app.util.HistoryLog.add(applicationContext, "$title found $threats threat(s)",
+                summary.findings.take(5).joinToString("\n") { "• " + it.title }, summary.findings.first().severity)
             done(msg)
         }
     }

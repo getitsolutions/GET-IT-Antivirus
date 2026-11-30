@@ -1,0 +1,1 @@
+# Add your own malware SHA-256 hashes here, one per line. Phones get them within 6 hours.

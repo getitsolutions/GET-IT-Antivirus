@@ -8,5 +8,6 @@ class MobisafeApp : Application() {
         super.onCreate()
         Notifications.createChannels(this)
         com.mobisafe.app.cloud.RuleBook.init(this)
+        com.mobisafe.app.cloud.BadHosts.init(this)
     }
 }
