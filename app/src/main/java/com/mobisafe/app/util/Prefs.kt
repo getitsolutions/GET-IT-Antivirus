@@ -71,6 +71,13 @@ object Prefs {
     fun voiceHindi(c: Context) = sp(c).getBoolean("voice_hindi", false)
     fun setVoiceHindi(c: Context, on: Boolean) = sp(c).edit().putBoolean("voice_hindi", on).apply()
 
+    // ---- live dashboard ----
+    fun liveChecked(c: Context) = sp(c).getLong("live_checked", 0L)
+    @Synchronized fun addLiveChecked(c: Context, n: Int) { if (n > 0) sp(c).edit().putLong("live_checked", liveChecked(c) + n).apply() }
+    fun liveStatus(c: Context): String? = sp(c).getString("live_status", null)
+    fun setLiveStatus(c: Context, s: String) = sp(c).edit().putString("live_status", s).putLong("live_status_ms", System.currentTimeMillis()).apply()
+    fun liveStatusMs(c: Context) = sp(c).getLong("live_status_ms", 0L)
+
     fun lastScan(c: Context): String? = sp(c).getString("last_scan", null)
     fun setLastScan(c: Context, text: String) = sp(c).edit().putString("last_scan", text).apply()
 }

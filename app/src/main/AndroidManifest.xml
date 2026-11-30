@@ -34,14 +34,20 @@
         android:theme="@style/Theme.Mobisafe"
         tools:ignore="DataExtractionRules">
 
+        <!-- Live dashboard is the first screen -->
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.DashboardActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:label="Tools and settings" />
 
         <!-- Appears in WhatsApp's Share menu: share a file to Mobisafe to check it before opening -->
         <activity

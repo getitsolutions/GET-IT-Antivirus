@@ -125,6 +125,8 @@ class ProtectionService : Service() {
                 if (recent.size > 500) recent.clear()
             }
             if (key in Prefs.ignored(this)) return
+            Prefs.addLiveChecked(this, 1)
+            Prefs.setLiveStatus(this, "Checked new file: ${f.name}")
             val finding = FileScanner(this).scanFile(f) ?: return
             handleFileThreat(f, finding, alarm = true)
         } catch (e: Exception) {
@@ -230,6 +232,7 @@ class ProtectionService : Service() {
     private fun fullSweep() {
         if (!Prefs.realtime(this)) return
         mainHandler.post { Notifications.updateForeground(this, "Live: checking WhatsApp files and apps…") }
+        Prefs.setLiveStatus(this, "Checking WhatsApp, Telegram and Downloads…")
         var files = 0
         var removed = 0
         var threats = 0
@@ -242,6 +245,7 @@ class ProtectionService : Service() {
             lastSweep = nowMs
             if (full) lastFullSweep = nowMs
             files = summary.filesScanned
+            Prefs.addLiveChecked(this, files)
             for (f in summary.findings) {
                 val path = f.filePath ?: continue
                 if (f.severity.rank < Severity.MEDIUM.rank) continue
@@ -277,6 +281,7 @@ class ProtectionService : Service() {
         weeklyReport()
         val status = "Live • last check ${now()} • $files files • " + if (threats == 0) "all clear" else "$threats threat(s)"
         mainHandler.post { Notifications.updateForeground(this, status) }
+        Prefs.setLiveStatus(this, status)
     }
 
     /** Once a week: what Mobisafe did, from the on-phone history. */
