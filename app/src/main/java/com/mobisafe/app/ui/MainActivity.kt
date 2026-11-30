@@ -37,6 +37,10 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_INSTALL_UPDATE = "install_update"
+    }
+
     private lateinit var b: ActivityMainBinding
 
     private val legacyStorage = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -79,6 +83,9 @@ class MainActivity : AppCompatActivity() {
         b.btnCloudSync.setOnClickListener { saveCloudUrl(); syncCloud(manual = true) }
         b.btnCheckUpdate.setOnClickListener { checkForUpdate(manual = true) }
         b.btnUpdate.setOnClickListener { installUpdate() }
+        if (intent.getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) {
+            b.root.post { refresh(); installUpdate() }
+        }
         b.btnBattery.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))

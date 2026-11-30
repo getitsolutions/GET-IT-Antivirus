@@ -50,7 +50,7 @@ object UpdateManager {
         }
     }
 
-    fun isDue(c: Context) = System.currentTimeMillis() - Prefs.lastUpdateCheckMs(c) > 6 * 60 * 60 * 1000L
+    fun isDue(c: Context) = System.currentTimeMillis() - Prefs.lastUpdateCheckMs(c) > 60 * 60 * 1000L // every hour
 
     private fun githubLatest(): JSONObject? {
         if (BuildConfig.UPDATE_REPO.isBlank()) return null

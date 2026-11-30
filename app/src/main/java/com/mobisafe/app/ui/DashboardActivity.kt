@@ -52,6 +52,10 @@ class DashboardActivity : AppCompatActivity() {
         b.btnHelp.setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
         b.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
         b.btnSettings.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
+        b.btnClean.setOnClickListener { startActivity(Intent(this, CleanerActivity::class.java)) }
+        b.btnUpdateNow.setOnClickListener {
+            startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_INSTALL_UPDATE, true))
+        }
         b.btnSetup.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
         b.cardLive.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
         b.cardWhatsApp.setOnClickListener { startActivity(Intent(this, SpyCheckActivity::class.java)) }
@@ -111,6 +115,11 @@ class DashboardActivity : AppCompatActivity() {
 
     /** On open: score, WhatsApp safety, threat counts, WhatsApp media size. */
     private fun refreshSlow() {
+        showUpdate()
+        if (com.mobisafe.app.cloud.UpdateManager.isDue(this)) lifecycleScope.launch {
+            withContext(Dispatchers.IO) { com.mobisafe.app.cloud.UpdateManager.check(applicationContext) }
+            showUpdate()
+        }
         val s = Score.compute(this)
         b.progressScore.setProgressCompat(s.score, true)
         b.progressScore.setIndicatorColor(if (s.score >= 85) green else if (s.score >= 60) Severity.MEDIUM.color else Severity.CRITICAL.color)
@@ -141,6 +150,12 @@ class DashboardActivity : AppCompatActivity() {
                 refreshLive()
             }
         }
+    }
+
+    private fun showUpdate() {
+        val u = com.mobisafe.app.cloud.UpdateManager.available(this)
+        b.cardUpdate.isVisible = u != null
+        if (u != null) b.txtUpdate.text = "New Mobisafe ${u.versionName} available"
     }
 
     private fun showWhatsApp(r: WhatsAppSafety.Result) {
