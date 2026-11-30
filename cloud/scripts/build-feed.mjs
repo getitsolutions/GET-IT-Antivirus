@@ -96,6 +96,24 @@ async function main() {
     }
     sources.malwarebazaar = `+${added}`;
   } catch (e) { sources.malwarebazaar = `error: ${e.message}`; }
+  // abuse.ch retired its open download files: with a free key (auth.abuse.ch) use their API instead
+  if (process.env.ABUSECH_AUTH_KEY && !String(sources.malwarebazaar).startsWith("+")) {
+    try {
+      const res = await fetch("https://mb-api.abuse.ch/api/v1/", {
+        method: "POST",
+        headers: { "Auth-Key": process.env.ABUSECH_AUTH_KEY, "content-type": "application/x-www-form-urlencoded" },
+        body: "query=get_recent&selector=time",
+        signal: AbortSignal.timeout(60_000),
+      });
+      const data = await res.json();
+      let added = 0;
+      for (const d of data.data || []) {
+        const h = String(d.sha256_hash || "").toLowerCase();
+        if (/^[a-f0-9]{64}$/.test(h) && !seen.has(h)) { seen.add(h); sigs.push(h); added++; }
+      }
+      sources.malwarebazaar = `+${added} (API, ${data.query_status})`;
+    } catch (e) { sources.malwarebazaar += `; API error: ${e.message}`; }
+  }
   // Admin-added hashes (cloud/extra-hashes.txt) are always included
   for (const l of lines(read(join(cloudDir, "extra-hashes.txt")))) {
     const h = l.toLowerCase().split(/[\s,]/)[0];
@@ -116,6 +134,20 @@ async function main() {
       }
       sources[feed] = `${n} links`;
     } catch (e) { sources[feed] = `error: ${e.message}`; }
+  }
+  if (process.env.ABUSECH_AUTH_KEY && !String(sources.urlhaus).endsWith("links")) {
+    try {
+      const res = await fetch("https://urlhaus-api.abuse.ch/v1/urls/recent/", {
+        headers: { "Auth-Key": process.env.ABUSECH_AUTH_KEY }, signal: AbortSignal.timeout(60_000),
+      });
+      const data = await res.json();
+      let n = 0;
+      for (const u of data.urls || []) {
+        const h = hostOf(u.url || "");
+        if (h && h.includes(".") && !SHARED_HOSTS.has(h)) { fresh.push(h); n++; }
+      }
+      sources.urlhaus = `${n} links (API, ${data.query_status})`;
+    } catch (e) { sources.urlhaus += `; API error: ${e.message}`; }
   }
   for (const l of lines(read(join(cloudDir, "extra-bad-hosts.txt")))) fresh.push(l.toLowerCase());
   const hosts = [...new Set([...fresh, ...lines(read(join(prevDir, "bad_hosts.txt")))])]
