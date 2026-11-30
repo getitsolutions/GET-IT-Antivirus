@@ -48,6 +48,7 @@ class ScanActivity : AppCompatActivity() {
             ActionHandler.handle(this, f, a) { removed ->
                 if (removed) {
                     adapter.remove(f)
+                    updateRemoveAll()
                     if (adapter.itemCount == 0) b.txtSummary.text = "All problems handled. ✓"
                 }
             }
@@ -55,6 +56,7 @@ class ScanActivity : AppCompatActivity() {
         b.recycler.layoutManager = LinearLayoutManager(this)
         b.recycler.adapter = adapter
         b.btnStop.setOnClickListener { if (finished) finish() else cancelled.set(true) }
+        b.btnRemoveAll.setOnClickListener { removeAll() }
 
         if (intent.action == Intent.ACTION_SEND &&
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) == null &&
@@ -104,6 +106,7 @@ class ScanActivity : AppCompatActivity() {
                 }
             }
             adapter.submit(summary.findings)
+            updateRemoveAll()
             com.mobisafe.app.cloud.Stats.add(applicationContext, com.mobisafe.app.cloud.Stats.SCAN)
             val threats = summary.findings.count { it.severity.rank >= Severity.MEDIUM.rank }
             val head = if (summary.cancelled) "Stopped. " else "Scan complete. "
@@ -164,6 +167,42 @@ class ScanActivity : AppCompatActivity() {
         }
     } catch (e: Exception) {
         null
+    }
+
+    /** Threats (medium and above) that are files on the phone and can be removed. */
+    private fun removable() = adapter.all().filter { it.filePath != null && it.severity.rank >= Severity.MEDIUM.rank && it.actions.isNotEmpty() }
+
+    private fun updateRemoveAll() {
+        val n = removable().size
+        b.btnRemoveAll.isVisible = n > 0
+        b.btnRemoveAll.text = "Remove all threats ($n)"
+    }
+
+    private fun removeAll() {
+        val list = removable()
+        if (list.isEmpty()) return
+        val delete = Prefs.autoDelete(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Remove ${list.size} dangerous file(s)?")
+            .setMessage(if (delete) "They will be permanently deleted." else "They will be moved to quarantine (you can restore them later).")
+            .setPositiveButton("Remove all") { _, _ ->
+                lifecycleScope.launch {
+                    val removed = withContext(Dispatchers.IO) {
+                        list.filter { f ->
+                            val file = File(f.filePath!!)
+                            if (delete) file.delete() else com.mobisafe.app.scanner.Quarantine.add(applicationContext, file, f.detail, f.severity)
+                        }
+                    }
+                    removed.forEach { adapter.remove(it) }
+                    Toast.makeText(this@ScanActivity, "Removed ${removed.size} of ${list.size}", Toast.LENGTH_LONG).show()
+                    if (removed.isNotEmpty()) com.mobisafe.app.util.HistoryLog.add(applicationContext, "Removed ${removed.size} threat(s) after a scan",
+                        removed.take(5).joinToString("\n") { "• " + it.title }, removed.first().severity)
+                    updateRemoveAll()
+                    if (adapter.itemCount == 0) b.txtSummary.text = "All problems handled. ✓"
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun done(msg: String) {

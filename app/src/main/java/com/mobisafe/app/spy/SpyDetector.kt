@@ -56,6 +56,11 @@ class SpyDetector(private val ctx: Context, private val useCloud: Boolean = fals
         checkScreenLock(out)
         checkSecurityPatch(out)
         checkRoot(out)
+        if (com.mobisafe.app.util.WifiGuard.currentIsOpen(ctx) == true) {
+            out.add(Finding("wifi", "Connected to an open Wi-Fi",
+                "• This Wi-Fi has no password — others on it may watch or redirect your traffic.\n• Use mobile data for bank, UPI and shopping apps until you're on a trusted Wi-Fi.",
+                Severity.MEDIUM, actions = listOf(Action(Action.Type.OPEN_SETTINGS, "Wi-Fi settings", Settings.ACTION_WIFI_SETTINGS))))
+        }
 
         // Apps that can see / read everything
         enabledComponents("enabled_accessibility_services").forEach { pkg ->

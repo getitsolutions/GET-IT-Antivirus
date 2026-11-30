@@ -62,6 +62,15 @@ object Prefs {
     fun spyIssues(c: Context) = sp(c).getInt("spy_issues", -1)
     fun setSpyIssues(c: Context, n: Int) = sp(c).edit().putInt("spy_issues", n).apply()
 
+    fun lastWeeklyReportMs(c: Context) = sp(c).getLong("weekly_report_ms", 0L)
+    fun setLastWeeklyReportMs(c: Context, v: Long) = sp(c).edit().putLong("weekly_report_ms", v).apply()
+
+    /** Spoken warning ("Your mobile is not safe…") after the buzzer. */
+    fun voiceWarning(c: Context) = sp(c).getBoolean("voice_warning", true)
+    fun setVoiceWarning(c: Context, on: Boolean) = sp(c).edit().putBoolean("voice_warning", on).apply()
+    fun voiceHindi(c: Context) = sp(c).getBoolean("voice_hindi", false)
+    fun setVoiceHindi(c: Context, on: Boolean) = sp(c).edit().putBoolean("voice_hindi", on).apply()
+
     fun lastScan(c: Context): String? = sp(c).getString("last_scan", null)
     fun setLastScan(c: Context, text: String) = sp(c).edit().putString("last_scan", text).apply()
 }

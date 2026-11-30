@@ -68,6 +68,13 @@ class MainActivity : AppCompatActivity() {
         b.btnLinkCheck.setOnClickListener { startActivity(Intent(this, LinkCheckActivity::class.java)) }
         b.btnPrivacy.setOnClickListener { startActivity(Intent(this, PrivacyActivity::class.java)) }
         b.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
+        b.btnHelp.setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
+        b.btnCrashSend.setOnClickListener {
+            startActivity(com.mobisafe.app.util.CrashReporter.shareIntent(this))
+            com.mobisafe.app.util.CrashReporter.clear(this)
+            b.cardCrash.isVisible = false
+        }
+        b.btnCrashDismiss.setOnClickListener { com.mobisafe.app.util.CrashReporter.clear(this); b.cardCrash.isVisible = false }
         b.editCloudUrl.setText(Prefs.cloudUrl(this).ifBlank { BuildConfig.CLOUD_URL })
         b.btnCloudSync.setOnClickListener { saveCloudUrl(); syncCloud(manual = true) }
         b.btnCheckUpdate.setOnClickListener { checkForUpdate(manual = true) }
@@ -275,6 +282,12 @@ class MainActivity : AppCompatActivity() {
         b.switchAlarmSound.setOnCheckedChangeListener(null)
         b.switchAlarmSound.isChecked = Prefs.alarmSound(this)
         b.switchAlarmSound.setOnCheckedChangeListener { _, on -> Prefs.setAlarmSound(this, on) }
+        b.switchVoice.setOnCheckedChangeListener(null)
+        b.switchVoice.isChecked = Prefs.voiceWarning(this)
+        b.switchVoice.setOnCheckedChangeListener { _, on -> Prefs.setVoiceWarning(this, on) }
+        b.switchHindi.setOnCheckedChangeListener(null)
+        b.switchHindi.isChecked = Prefs.voiceHindi(this)
+        b.switchHindi.setOnCheckedChangeListener { _, on -> Prefs.setVoiceHindi(this, on) }
         b.txtGuardStatus.text = when {
             !guardOn -> "Off. Turn on to get a siren when a scam message, fake bank link or APK arrives on WhatsApp."
             !listener -> "Waiting for Notification access — tap the switch again to open settings."
@@ -300,6 +313,7 @@ class MainActivity : AppCompatActivity() {
         if (update != null) b.txtUpdate.text = "Update available: Mobisafe ${update.versionName}"
 
         showScore(access, realtime)
+        b.cardCrash.isVisible = com.mobisafe.app.util.CrashReporter.hasCrash(this)
 
         b.txtLastScan.text = Prefs.lastScan(this) ?: "No scan yet — start with the WhatsApp scan."
 

@@ -72,6 +72,49 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Crash notice -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardCrash"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone"
+            app:cardCornerRadius="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mobisafe stopped unexpectedly last time. Send the report so it can be fixed in the next update."
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCrashDismiss"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Dismiss" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCrashSend"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Send report" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- App update -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardUpdate"
@@ -164,6 +207,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Check for spying, mirroring &amp; bank-data theft" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHelp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/danger_bg"
+            android:text="Emergency help: I've been scammed" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLinkCheck"
@@ -280,6 +330,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Loud alarm sound (plays even on silent)" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchVoice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Buzzer and voice: &quot;Your mobile is not safe, kindly delete the file&quot;" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchHindi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Speak the warning in Hindi (हिंदी)" />
 
         <TextView
             android:id="@+id/txtGuardStatus"

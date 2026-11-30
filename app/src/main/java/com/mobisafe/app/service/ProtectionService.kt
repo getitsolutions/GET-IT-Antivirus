@@ -53,6 +53,7 @@ class ProtectionService : Service() {
     private var pendingAppCheck: ScheduledFuture<*>? = null
     private var receiverRegistered = false
     private var lastSweep = 0L
+    private var wifiCallback: android.net.ConnectivityManager.NetworkCallback? = null
     private var lastFullSweep = 0L
     private val settingsObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) = scheduleAppCheck(null, 2)
@@ -84,6 +85,7 @@ class ProtectionService : Service() {
         }
         if (Storage.hasAccess(this)) startWatchingFiles()
         startWatchingApps()
+        if (wifiCallback == null) wifiCallback = com.mobisafe.app.util.WifiGuard.watch(this) { Notifications.openWifi(this) }
         if (sweep == null) {
             sweep = worker.scheduleWithFixedDelay({ fullSweep() }, 20, SWEEP_MINUTES * 60, TimeUnit.SECONDS)
         }
@@ -272,8 +274,25 @@ class ProtectionService : Service() {
             }
         }
         checkApps(null)
+        weeklyReport()
         val status = "Live • last check ${now()} • $files files • " + if (threats == 0) "all clear" else "$threats threat(s)"
         mainHandler.post { Notifications.updateForeground(this, status) }
+    }
+
+    /** Once a week: what Mobisafe did, from the on-phone history. */
+    private fun weeklyReport() {
+        val nowMs = System.currentTimeMillis()
+        val last = Prefs.lastWeeklyReportMs(this)
+        if (last == 0L) { Prefs.setLastWeeklyReportMs(this, nowMs); return }
+        if (nowMs - last < 7 * 24 * 60 * 60 * 1000L) return
+        val week = com.mobisafe.app.util.HistoryLog.all(this).filter { it.time > last }
+        val danger = week.count { it.severity.rank >= Severity.HIGH.rank }
+        val text = (if (danger == 0) "A safe week: no dangerous files, messages or apps found. ✓"
+            else "$danger threat(s) stopped this week.") +
+            "\n${week.size} event(s) in total. Mobisafe checked your WhatsApp files and apps every 15 minutes." +
+            "\nOpen Mobisafe to see your security score."
+        Notifications.weeklyReport(this, text)
+        Prefs.setLastWeeklyReportMs(this, nowMs)
     }
 
     private fun now() = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
@@ -286,6 +305,8 @@ class ProtectionService : Service() {
             contentResolver.unregisterContentObserver(settingsObserver)
             receiverRegistered = false
         }
+        com.mobisafe.app.util.WifiGuard.stop(this, wifiCallback)
+        wifiCallback = null
         worker.shutdownNow()
         super.onDestroy()
     }

@@ -116,6 +116,33 @@ object Notifications {
         post(c, 2002, n)
     }
 
+    fun openWifi(c: Context) {
+        val n = NotificationCompat.Builder(c, CH_ALERTS)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle("Open Wi-Fi — avoid banking now")
+            .setContentText("This Wi-Fi has no password. Don't use bank or UPI apps on it.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "This Wi-Fi has no password, so other people on it may be able to watch or redirect your traffic. " +
+                    "Use mobile data for bank, UPI and shopping apps until you're on a trusted Wi-Fi."))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        com.mobisafe.app.util.HistoryLog.add(c, "Joined an open Wi-Fi", "No password — warned to avoid banking on it.", com.mobisafe.app.model.Severity.LOW)
+        post(c, 2003, n)
+    }
+
+    fun weeklyReport(c: Context, text: String) {
+        val n = NotificationCompat.Builder(c, CH_SERVICE)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle("Your weekly Mobisafe report")
+            .setContentText(text.lineSequence().first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openApp(c, MainActivity::class.java, 6))
+            .setAutoCancel(true)
+            .build()
+        post(c, 2004, n)
+    }
+
     fun summary(c: Context, title: String, text: String) {
         val n = NotificationCompat.Builder(c, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_shield)

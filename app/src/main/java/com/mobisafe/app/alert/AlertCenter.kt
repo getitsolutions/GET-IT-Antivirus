@@ -67,7 +67,12 @@ object AlertCenter {
             .setAutoCancel(true)
             .build()
         post(app, id, n)
-        Alarm.start(app)
+        Alarm.start(app, when {
+            kind == KIND_MESSAGE -> Alarm.Speech.MESSAGE
+            kind == KIND_APP -> Alarm.Speech.APP
+            removed -> Alarm.Speech.FILE_REMOVED
+            else -> Alarm.Speech.FILE
+        })
         com.mobisafe.app.util.HistoryLog.add(app, headline, (if (kind == KIND_MESSAGE) "\"" + title.take(150) + "\"\n" else title + "\n") +
             reasons.take(3).joinToString("\n") { "• $it" }, severity)
         com.mobisafe.app.cloud.Stats.add(app, when (kind) {

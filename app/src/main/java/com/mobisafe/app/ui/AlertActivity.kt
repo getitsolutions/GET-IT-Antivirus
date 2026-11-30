@@ -54,6 +54,32 @@ class AlertActivity : AppCompatActivity() {
         show(intent)
     }
 
+    private var askDialog: androidx.appcompat.app.AlertDialog? = null
+
+    private fun askToRemove(path: String, reasons: String, sev: Severity) {
+        askDialog?.dismiss()
+        val delete = com.mobisafe.app.util.Prefs.autoDelete(this)
+        askDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setIcon(com.mobisafe.app.R.drawable.ic_warning_red)
+            .setTitle("Your mobile is not safe")
+            .setMessage("\"${File(path).name}\" is dangerous.\n\nRemove this file now?")
+            .setCancelable(false)
+            .setPositiveButton("Remove file") { _, _ ->
+                Alarm.stop(this)
+                val f = File(path)
+                val ok = if (delete) f.delete() else Quarantine.add(applicationContext, f, reasons, sev)
+                Toast.makeText(this, if (ok) "Dangerous file removed. Your phone is safe from this file." else "Couldn't remove it — try Delete file now", Toast.LENGTH_LONG).show()
+                if (ok) {
+                    b.btnDelete.isVisible = false
+                    b.btnQuarantine.isVisible = false
+                    b.txtHeadline.text = "Dangerous file removed"
+                    com.mobisafe.app.util.HistoryLog.add(applicationContext, "Removed: ${f.name}", "Removed after the danger alarm.", sev)
+                }
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
     private fun show(i: Intent) {
         val kind = i.getStringExtra(EXTRA_KIND) ?: AlertCenter.KIND_MESSAGE
         val title = i.getStringExtra(EXTRA_TITLE) ?: ""
@@ -103,24 +129,29 @@ class AlertActivity : AppCompatActivity() {
         val pkg = i.getStringExtra(EXTRA_PACKAGE)
         b.btnUninstall.isVisible = kind == AlertCenter.KIND_APP && pkg != null
         b.btnUninstall.setOnClickListener {
-            Alarm.stop()
+            Alarm.stop(this)
             try { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))) } catch (e: Exception) { }
         }
         b.btnReview.isVisible = kind == AlertCenter.KIND_APP
         b.btnReview.setOnClickListener {
-            Alarm.stop()
+            Alarm.stop(this)
             startActivity(Intent(this, SpyCheckActivity::class.java))
             finish()
         }
-        b.btnStopAlarm.setOnClickListener { Alarm.stop(); b.btnStopAlarm.isVisible = false }
+        b.btnStopAlarm.setOnClickListener { Alarm.stop(this); b.btnStopAlarm.isVisible = false }
         b.btnStopAlarm.isVisible = true
         b.btnOpenWhatsApp.setOnClickListener {
-            Alarm.stop()
+            Alarm.stop(this)
             val wa = packageManager.getLaunchIntentForPackage("com.whatsapp")
                 ?: packageManager.getLaunchIntentForPackage("com.whatsapp.w4b")
             if (wa != null) startActivity(wa)
             finish()
         }
-        b.btnClose.setOnClickListener { Alarm.stop(); finish() }
+        b.btnClose.setOnClickListener { Alarm.stop(this); finish() }
+
+        // Separately ask to remove a dangerous file that is still on the phone
+        if (kind == AlertCenter.KIND_FILE && !removed && path != null && File(path).exists()) {
+            askToRemove(path, reasons, sev)
+        }
     }
 }
