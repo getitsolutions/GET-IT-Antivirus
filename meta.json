@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-26T22:07:53.816Z",
+  "rulesVersion": 1796062874578,
+  "rulesHash": "1b79b64512f7a522",
+  "signaturesVersion": "01ba4719c80b6fe9",
+  "signatures": 0,
+  "hostsVersion": "4f0381c5d687767e",
+  "badHosts": 9268,
+  "sources": {
+    "malwarebazaar": "error: HTTP 410",
+    "openphish": "299 links",
+    "urlhaus": "error: HTTP 410"
+  }
+}
